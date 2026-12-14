@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrainOdds</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='1' y='9' width='3' height='6' rx='1' fill='%23257de0'/><rect x='6.5' y='5' width='3' height='10' rx='1' fill='%23257de0'/><rect x='12' y='1' width='3' height='14' rx='1' fill='%23f2a600'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>TrainOdds</h1>
+    <p>Can I trust my train, or should I take the earlier one?</p>
+  </div>
+  <button id="open-info" class="quiet" type="button">Info</button>
+</header>
+<p id="demo" class="note" hidden>You are looking at the example data. It only has the trains between Frankfurt, Cologne and Bonn. The README explains how to get all of Germany.</p>
+
+<main>
+<div class="saved"><div id="routes" class="routes"></div><button id="save" class="quiet" type="button">+ Save this route</button></div>
+<form id="question" class="card" autocomplete="off">
+  <div class="route">
+    <div class="field"><label for="from">From</label><div class="stations" data-name="from"></div></div>
+    <button id="swap" class="quiet" type="button" title="Swap start and destination" aria-label="Swap start and destination">⇄</button>
+    <div class="field"><label for="to">To</label><div class="stations" data-name="to"></div></div>
+  </div>
+  <div class="wishes">
+    <fieldset class="field"><legend>Time</legend><div class="time">
+      <div class="days"><label><input type="radio" name="mode" value="leave"><span>Departure</span></label><label><input type="radio" name="mode" value="arrive" checked><span>Arrival</span></label></div>
+      <input id="by" type="time" value="09:45" required aria-label="Time">
+    </div></fieldset>
+    <div class="field"><label for="tolerance">Acceptable delay</label><div class="unit"><input id="tolerance" type="number" min="0" max="120" value="5"><span>min</span></div></div>
+    <div class="field"><label for="goal">Reliability</label>
+      <select id="goal"><option value="0.8">8 of 10 days</option><option value="0.9" selected>9 of 10 days</option><option value="0.95">19 of 20 days</option><option value="0.98">49 of 50 days</option></select></div>
+    <div class="field"><label for="trains">Trains</label>
+      <select id="trains"><option value="all">All trains</option><option value="regional">Without ICE, IC, …</option></select></div>
+    <div class="field"><label for="changes">Changes</label>
+      <select id="changes"><option value="yes">Up to 2</option><option value="no">Direct only</option></select></div>
+    <div class="field" id="change-time"><label for="change">Time to change</label><div class="unit"><input id="change" type="number" min="0" max="60" value="5"><span>min</span></div></div>
+    <fieldset class="field"><legend>Days</legend><div id="days" class="days"></div></fieldset>
+    <button class="strong" type="submit">Check</button>
+  </div>
+</form>
+
+<p id="problem" class="problem" role="alert" hidden></p>
+
+<div id="answer" hidden>
+  <p id="changed" class="note" hidden></p>
+  <section class="advice">
+    <h2 id="headline"></h2>
+    <p id="path" class="path"></p>
+    <p id="reason"></p>
+  </section>
+
+  <section class="card">
+    <div class="title"><h3>Your trains</h3><div id="legend" class="legend"></div></div>
+    <div class="title"><p id="list-note" class="soft"></p><button id="whole-day" class="quiet small" type="button">Whole day</button></div>
+    <button id="earlier" class="quiet small more" type="button">↑ Earlier trains</button>
+    <div id="options" class="options"></div>
+    <button id="later" class="quiet small more" type="button">↓ Later trains</button>
+    <p id="day-note" class="soft" hidden></p>
+  </section>
+
+  <section id="details">
+    <h2 id="chosen"></h2>
+    <p id="chosen-note" class="soft" hidden>A faster train overtakes it. These numbers are for passengers who stay on the slower one.</p>
+    <div id="tiles" class="tiles"></div>
+    <div class="pair">
+      <div class="card"><h3 id="spread-title"></h3><p id="spread-note" class="soft"></p><div id="spread"></div></div>
+      <div class="card"><h3>By day of the week</h3><p id="weekdays-note" class="soft"></p><div id="weekdays"></div></div>
+      <div class="card tall"><h3>By month</h3><p id="months-note" class="soft"></p><div id="months"></div></div>
+    </div>
+    <div class="card"><h3>Every single day</h3><p class="soft">Point at a day to see what happened.</p><div id="calendar" class="calendar"></div><p id="yesterday"></p></div>
+    <div class="card"><h3>The worst days</h3><div id="worst" class="scroll"></div></div>
+  </section>
+</div>
+</main>
+
+<footer>Delays: Deutsche Bahn, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, collected by <a href="https://github.com/piebro/deutsche-bahn-data" target="_blank" rel="noopener">piebro/deutsche-bahn-data</a>. <span id="period"></span></footer>
+
+<div id="tip" role="status" hidden></div>
+
+<dialog id="name-route">
+  <form id="name-form" method="dialog">
+    <h2>Save this route</h2>
+    <p class="soft">With the stations, time, days and all other settings. Only in this browser.</p>
+    <label for="route-name">Name</label>
+    <input id="route-name" type="text" maxlength="30" placeholder="To work" list="name-ideas" required>
+    <datalist id="name-ideas"><option value="To work"></option><option value="Home"></option></datalist>
+    <p id="same-name" class="soft" hidden>This replaces the route you saved under this name.</p>
+    <div class="buttons"><button id="cancel-name" class="quiet" type="button">Cancel</button><button class="strong">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="info">
+  <h2 tabindex="-1" autofocus>How it works</h2>
+  <h3>The idea</h3>
+  <p>For every past day, the app pretends you went to the platform for a certain train. If it was cancelled or very late, you take whatever promised to get you there first. Then it looks at when you would have arrived.</p>
+  <h3>What counts as late</h3>
+  <p>Only your own arrival counts. If your train is planned to arrive 10 minutes before your time, a delay of 6 minutes doesn't matter. The acceptable delay comes on top.</p>
+  <h3>Departure or arrival</h3>
+  <p><b>Arrival:</b> you get the latest train that arrives in time, as often as you chose under Reliability.</p>
+  <p><b>Departure:</b> you get the train that arrives first when you count the real delays, not the timetable.</p>
+  <h3>Changing trains</h3>
+  <p>The app searches the timetable for the best places to change, up to two on the way. One more change has to save at least 10 minutes. If you miss a connection, you wait there for the next train that really came.</p>
+  <h3>The percentage</h3>
+  <p>It mostly counts your past days. For a train with only a few days, a model helps out: it knows how similar trains did. The range shows how much the result could be off.</p>
+  <div id="report"></div>
+  <div id="backtest"></div>
+  <h3>What it can't know</h3>
+  <ul>
+    <li>It knows nothing about today's disruptions. Always check the live timetable, too.</li>
+    <li>A train nobody reported as late counts as on time.</li>
+    <li>The timetable changes every December, and some hours are missing in the data.</li>
+    <li>You could have made other choices, such as another route or staying at home.</li>
+  </ul>
+  <form method="dialog"><button class="strong">Close</button></form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
